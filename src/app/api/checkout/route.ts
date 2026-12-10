@@ -33,6 +33,14 @@ const MSG = {
     fi: "Ostoskori on tyhjä.",
     en: "Your basket is empty.",
   },
+  noDelivery: {
+    fi: "Kotiinkuljetus on tulossa pian. Toistaiseksi kaikki tilaukset ovat noutoon.",
+    en: "Delivery is coming soon. For now, all orders are for pickup.",
+  },
+  pickupOnly: {
+    fi: "Platteritarjoukset ovat vain noutoon. Valitse nouto tai poista ne ostoskorista.",
+    en: "Platter offers are pickup only. Choose pickup, or remove them from your basket.",
+  },
   failed: {
     fi: "Maksun avaaminen epäonnistui. Yritä hetken kuluttua uudelleen tai soita meille.",
     en: "We couldn't open the payment page. Try again in a moment, or give us a call.",
@@ -57,13 +65,6 @@ export async function POST(req: Request) {
   const mode = body.mode === "pickup" ? "pickup" : "delivery";
   const locale = body.locale === "en" ? "en" : "fi";
 
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) {
-    // 503, not 501: the endpoint exists and will work once the key is set.
-    console.error("[checkout] STRIPE_SECRET_KEY is not set — no session created.");
-    return NextResponse.json({ error: MSG.unconfigured[locale] }, { status: 503 });
-  }
-
   // Re-price everything server-side. Never trust prices from the client.
   const items = (body.lines ?? [])
     .map(({ id, qty }) => {
@@ -78,10 +79,27 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: MSG.empty[locale] }, { status: 400 });
   }
 
+  // Enforced here, not only in the cart UI: the browser decides `mode`.
+  if (mode === "delivery" && !SITE.order.delivery) {
+    return NextResponse.json({ error: MSG.noDelivery[locale] }, { status: 400 });
+  }
+  if (mode === "delivery" && items.some((i) => i.product.pickupOnly)) {
+    return NextResponse.json({ error: MSG.pickupOnly[locale] }, { status: 400 });
+  }
+
   const subtotal = +items.reduce((s, i) => s + i.unit * i.qty, 0).toFixed(2);
   const minimum = mode === "pickup" ? SITE.order.minPickup : SITE.order.minDelivery;
   if (subtotal < minimum) {
     return NextResponse.json({ error: minimumMsg(locale, mode, minimum) }, { status: 400 });
+  }
+
+  // Checked after the basket is validated, so a bad basket gets its real
+  // reason even before payments are switched on.
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) {
+    // 503, not 501: the endpoint exists and will work once the key is set.
+    console.error("[checkout] STRIPE_SECRET_KEY is not set — no session created.");
+    return NextResponse.json({ error: MSG.unconfigured[locale] }, { status: 503 });
   }
 
   const deliveryFee =

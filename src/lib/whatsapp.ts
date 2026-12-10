@@ -65,3 +65,62 @@ export async function sendWhatsAppOrderAlert(p: OrderAlertParams) {
     console.error("[whatsapp] send failed:", err instanceof Error ? err.message : err);
   }
 }
+
+/**
+ * Send a plain WhatsApp text to the restaurant, from the server, so an order
+ * arrives the moment it is placed — the customer never touches WhatsApp.
+ *
+ * Two providers, tried in order; configure either (or both):
+ *
+ * 1. CallMeBot — free alerts to your OWN WhatsApp number. Set
+ *    CALLMEBOT_PHONE (digits, country code first) and CALLMEBOT_APIKEY.
+ *    Two-minute setup, see README. Best for getting started.
+ * 2. Meta WhatsApp Cloud API — WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID,
+ *    WHATSAPP_TO_NUMBER. Official, but freeform text only delivers inside the
+ *    24-hour window (see sendWhatsAppOrderAlert above).
+ *
+ * Returns true only if a provider accepted the message.
+ */
+export async function sendWhatsAppText(body: string): Promise<boolean> {
+  const { CALLMEBOT_PHONE, CALLMEBOT_APIKEY, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_TO_NUMBER } = process.env;
+
+  if (CALLMEBOT_PHONE && CALLMEBOT_APIKEY) {
+    try {
+      const url =
+        `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(CALLMEBOT_PHONE)}` +
+        `&text=${encodeURIComponent(body)}&apikey=${encodeURIComponent(CALLMEBOT_APIKEY)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      const txt = await res.text().catch(() => "");
+      // CallMeBot answers 200 with an HTML page either way; failures say so in the body.
+      if (res.ok && !/error|invalid|not\s+(allowed|activated)/i.test(txt)) return true;
+      console.error("[whatsapp] CallMeBot refused:", res.status, txt.slice(0, 300));
+    } catch (err) {
+      console.error("[whatsapp] CallMeBot failed:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  if (WHATSAPP_ACCESS_TOKEN && WHATSAPP_PHONE_NUMBER_ID && WHATSAPP_TO_NUMBER) {
+    try {
+      const res = await fetch(`https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: WHATSAPP_TO_NUMBER,
+          type: "text",
+          text: { body, preview_url: false },
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) return true;
+      console.error("[whatsapp] Cloud API refused:", res.status, await res.text().catch(() => ""));
+    } catch (err) {
+      console.error("[whatsapp] Cloud API failed:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  if (!CALLMEBOT_APIKEY && !WHATSAPP_ACCESS_TOKEN) {
+    console.error("[whatsapp] No provider configured (CALLMEBOT_* or WHATSAPP_*) — order alert not sent.");
+  }
+  return false;
+}

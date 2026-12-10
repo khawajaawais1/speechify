@@ -1,15 +1,85 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { Bike, Loader2, Minus, Plus, ShoppingBag, Store, Trash2, X } from "lucide-react";
+import { Bike, CheckCircle2, Loader2, Minus, Plus, ShoppingBag, Store, Trash2, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { useLocale, useT } from "@/lib/useLocale";
 import { money } from "@/lib/i18n";
 import { SITE } from "@/data/site";
 import { EASE } from "@/lib/motion";
 import { Photo } from "./Photo";
+import type { OrderCustomer } from "@/lib/orderMessage";
+
+const CUSTOMER_KEY = "pasargad.customer.v1";
+
+/** Name / phone / address, remembered on this device so a repeat order is one tap. */
+function useCustomer() {
+  const [c, setC] = useState<OrderCustomer>(() => {
+    try {
+      const raw = typeof window !== "undefined" && localStorage.getItem(CUSTOMER_KEY);
+      if (raw) return { name: "", phone: "", address: "", ...JSON.parse(raw) };
+    } catch { /* ignore */ }
+    return { name: "", phone: "", address: "" };
+  });
+  useEffect(() => {
+    try { localStorage.setItem(CUSTOMER_KEY, JSON.stringify(c)); } catch { /* ignore */ }
+  }, [c]);
+  return [c, setC] as const;
+}
+
+/**
+ * "Delivery is coming soon": a little scooter riding a dashed road, in the
+ * basket while SITE.order.delivery is off. Motion respects reduced-motion via
+ * the global CSS rule.
+ */
+function DeliverySoon() {
+  const t = useT();
+  return (
+    <div className="relative mt-2.5 overflow-hidden rounded-2xl border border-saffron-500/40 bg-[linear-gradient(120deg,#fff4dc,#ffe9cc_55%,#fde1d6)] px-4 pb-3 pt-3">
+      <p className="font-display text-[0.95rem] font-semibold text-ink">{t("cart.soonTitle")}</p>
+      <p className="mt-1 text-[0.74rem] leading-relaxed text-ink-soft">
+        {t("cart.soonBody", { min: SITE.order.etaMinutes })}
+      </p>
+      <div className="relative mt-3 h-7">
+        <span className="absolute inset-x-0 bottom-1 border-b-2 border-dashed border-saffron-500/50" />
+        <span className="ride-soon absolute bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-crimson-500 text-white shadow-card">
+          <Bike className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function OrderPlaced({ orderNo, total, onClose }: { orderNo: string; total: number; onClose: () => void }) {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+      <motion.span
+        initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 16 }}
+        className="flex h-20 w-20 items-center justify-center rounded-full bg-cardamom-500 text-white shadow-lift"
+      >
+        <CheckCircle2 className="h-10 w-10" />
+      </motion.span>
+      <h3 className="mt-6 font-display text-2xl font-semibold text-ink">{t("cart.placedTitle")}</h3>
+      <p className="mt-2 text-[0.8rem] font-semibold uppercase tracking-widest text-crimson-500">
+        {t("cart.orderNo")} #{orderNo}
+      </p>
+      <p className="mt-4 max-w-xs text-[0.88rem] leading-relaxed text-ink-soft">
+        {t("cart.placedBody", { min: SITE.order.etaMinutes, street: SITE.address.street })}
+      </p>
+      <p className="mt-3 font-display text-lg font-semibold text-crimson-600">
+        {money(total, locale)} · {t("cart.payPickup")}
+      </p>
+      <button onClick={onClose} className="mt-8 rounded-full bg-ink px-6 py-3 text-[0.8rem] font-bold text-white">
+        {t("cart.placedDone")}
+      </button>
+    </div>
+  );
+}
 
 export function CartDrawer() {
   const c = useCart();
@@ -17,6 +87,45 @@ export function CartDrawer() {
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [customer, setCustomer] = useCustomer();
+  const [placed, setPlaced] = useState<{ orderNo: string; total: number } | null>(null);
+  const [honey, setHoney] = useState("");
+  const online = SITE.order.payOnline;
+  const detailsOk =
+    customer.name.trim().length > 1 &&
+    customer.phone.replace(/\D/g, "").length >= 6 &&
+    (c.mode === "pickup" || customer.address.trim().length > 4);
+  const canOrder = c.meetsMinimum && !busy && (online || detailsOk);
+
+  /**
+   * Pay-at-pickup ordering: the server sends the order straight to the
+   * restaurant's WhatsApp. The customer just sees it placed.
+   */
+  async function placeOrder() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lines: c.state.lines, name: customer.name, phone: customer.phone,
+          note: c.state.note, locale, website: honey,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; orderNo?: string; total?: number; error?: string };
+      if (data.ok && data.orderNo) {
+        setPlaced({ orderNo: data.orderNo, total: data.total ?? c.total });
+        c.clear();
+        return;
+      }
+      setError(data.error ?? t("cart.errGeneric"));
+    } catch {
+      setError(t("cart.errNetwork"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function checkout() {
     setBusy(true);
@@ -27,7 +136,7 @@ export function CartDrawer() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           lines: c.state.lines,
-          mode: c.state.mode,
+          mode: c.mode,
           note: c.state.note,
           locale,
         }),
@@ -75,7 +184,9 @@ export function CartDrawer() {
               </button>
             </div>
 
-            {c.lines.length === 0 ? (
+            {placed ? (
+              <OrderPlaced orderNo={placed.orderNo} total={placed.total} onClose={() => { setPlaced(null); c.setOpen(false); }} />
+            ) : c.lines.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
                 <div className="flex h-20 w-20 items-center justify-center rounded-full bg-crimson-50">
                   <ShoppingBag className="h-7 w-7 text-crimson-400" />
@@ -99,11 +210,12 @@ export function CartDrawer() {
                     {(["delivery", "pickup"] as const).map((m) => (
                       <button
                         key={m} onClick={() => c.setMode(m)}
-                        className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-[0.78rem] font-bold transition-colors ${
-                          c.state.mode === m ? "text-white" : "text-muted hover:text-ink"
+                        disabled={m === "delivery" && (c.pickupOnly || !SITE.order.delivery)}
+                        className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-[0.78rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                          c.mode === m ? "text-white" : "text-muted hover:text-ink"
                         }`}
                       >
-                        {c.state.mode === m && (
+                        {c.mode === m && (
                           <motion.span
                             layoutId="mode-pill"
                             className="absolute inset-0 rounded-full bg-[linear-gradient(100deg,#ffb63f,#f5a524_50%,#e4572e)]"
@@ -113,10 +225,23 @@ export function CartDrawer() {
                         <span className="relative flex items-center gap-2">
                           {m === "delivery" ? <Bike className="h-3.5 w-3.5" /> : <Store className="h-3.5 w-3.5" />}
                           {m === "delivery" ? t("cart.deliver") : t("cart.pickup")}
+                          {m === "delivery" && !SITE.order.delivery && (
+                            <span className="shimmer-soon rounded-full px-2 py-0.5 text-[0.56rem] font-black uppercase tracking-wider text-white">
+                              {t("cart.soon")}
+                            </span>
+                          )}
                         </span>
                       </button>
                     ))}
                   </div>
+                  {!SITE.order.delivery ? (
+                    <DeliverySoon />
+                  ) : c.pickupOnly && (
+                    <p className="mt-2.5 flex items-start gap-2 rounded-xl border border-saffron-500/40 bg-saffron-100 px-3 py-2 text-[0.74rem] font-medium text-ink-soft">
+                      <Store className="mt-0.5 h-3.5 w-3.5 shrink-0 text-crimson-500" />
+                      {t("cart.pickupOnly")}
+                    </p>
+                  )}
                 </div>
 
                 {/* Lines */}
@@ -140,11 +265,11 @@ export function CartDrawer() {
                                 src={l.product.img} alt={name}
                                 // Same reason as the product card: cropping a can
                                 // to a 64px square leaves an unreadable middle band.
-                                fit={l.product.packshot ? "contain" : "cover"}
-                                grade={!l.product.packshot}
-                                overlay={l.product.packshot ? "none" : "tint"}
+                                fit={l.product.packshot || l.product.poster || l.product.whole ? "contain" : "cover"}
+                                grade={!l.product.packshot && !l.product.poster}
+                                overlay={l.product.packshot || l.product.poster ? "none" : "tint"}
                                 className={`h-16 w-16 shrink-0 rounded-xl ${
-                                  l.product.packshot ? "bg-white p-1.5" : ""
+                                  l.product.packshot ? "bg-white p-1.5" : l.product.poster || l.product.whole ? "bg-ink" : ""
                                 }`}
                                 sizes="64px"
                               />
@@ -186,6 +311,35 @@ export function CartDrawer() {
                       })}
                     </AnimatePresence>
                   </ul>
+
+                  {!online && (
+                    <div className="mt-5 space-y-2.5">
+                      <span className="block text-[0.7rem] font-semibold uppercase tracking-widest text-faint">
+                        {t("cart.yourDetails")}
+                      </span>
+                      {([
+                        ["name", t("cart.name"), "name", true],
+                        ["phone", t("cart.phone"), "tel", true],
+                        ...(c.mode === "delivery" ? [["address", t("cart.address"), "street-address", true] as const] : []),
+                      ] as const).map(([k, label, auto, req]) => (
+                        <input
+                          key={k}
+                          value={customer[k]}
+                          onChange={(e) => setCustomer({ ...customer, [k]: e.target.value.slice(0, 160) })}
+                          placeholder={`${label}${req ? " *" : ""}`}
+                          autoComplete={auto}
+                          type={k === "phone" ? "tel" : "text"}
+                          className="w-full rounded-2xl border border-line bg-card px-4 py-3 text-[0.85rem] text-ink placeholder:text-faint focus:border-crimson-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson-500"
+                        />
+                      ))}
+                      {/* Honeypot: invisible to people, irresistible to bots. */}
+                      <input
+                        tabIndex={-1} autoComplete="off" aria-hidden value={honey}
+                        onChange={(e) => setHoney(e.target.value)}
+                        className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website"
+                      />
+                    </div>
+                  )}
 
                   <label className="mt-5 block">
                     <span className="mb-2 block text-[0.7rem] font-semibold uppercase tracking-widest text-faint">
@@ -231,7 +385,7 @@ export function CartDrawer() {
                       <dt>{t("cart.subtotal")}</dt>
                       <dd className="tabular-nums">{money(c.subtotal, locale)}</dd>
                     </div>
-                    {c.state.mode === "delivery" && (
+                    {c.mode === "delivery" && (
                       <div className="flex justify-between text-muted">
                         <dt>{t("cart.delivery")}</dt>
                         <dd className="tabular-nums">
@@ -241,10 +395,12 @@ export function CartDrawer() {
                         </dd>
                       </div>
                     )}
-                    <div className="flex justify-between text-muted">
-                      <dt>{t("cart.service")}</dt>
-                      <dd className="tabular-nums">{money(c.serviceFee, locale)}</dd>
-                    </div>
+                    {online && (
+                      <div className="flex justify-between text-muted">
+                        <dt>{t("cart.service")}</dt>
+                        <dd className="tabular-nums">{money(c.serviceFee, locale)}</dd>
+                      </div>
+                    )}
                     <div className="!mt-3 flex justify-between border-t border-line pt-3 font-display text-lg font-semibold text-ink">
                       <dt>{t("cart.total")}</dt>
                       <dd className="tabular-nums text-crimson-600">{money(c.total, locale)}</dd>
@@ -255,7 +411,7 @@ export function CartDrawer() {
                     <p className="mt-3 rounded-xl border border-ember-500/40 bg-ember-100 px-3 py-2 text-[0.74rem] font-medium text-ember-600">
                       {t("cart.minWarn", {
                         amount: money(c.minimum - c.subtotal, locale),
-                        mode: c.state.mode === "pickup" ? t("cart.pickup") : t("cart.deliver"),
+                        mode: c.mode === "pickup" ? t("cart.pickup") : t("cart.deliver"),
                       })}
                     </p>
                   )}
@@ -266,22 +422,30 @@ export function CartDrawer() {
                     </p>
                   )}
 
-                  <motion.button
-                    whileHover={{ scale: c.meetsMinimum && !busy ? 1.02 : 1 }}
-                    whileTap={{ scale: c.meetsMinimum && !busy ? 0.98 : 1 }}
-                    disabled={!c.meetsMinimum || busy}
-                    onClick={checkout}
-                    className="relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-full py-4 text-sm font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <span className="absolute inset-0 bg-[linear-gradient(100deg,#ffb63f,#f5a524_42%,#e4572e)]" />
-                    <span className="relative flex items-center gap-2">
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                      {busy ? t("cart.processing") : t("cart.checkout")}
-                    </span>
-                  </motion.button>
+                  {(
+                    <motion.button
+                      whileHover={{ scale: canOrder ? 1.02 : 1 }}
+                      whileTap={{ scale: canOrder ? 0.98 : 1 }}
+                      disabled={!canOrder}
+                      onClick={online ? checkout : placeOrder}
+                      className="relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-full py-4 text-sm font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <span className="absolute inset-0 bg-[linear-gradient(100deg,#ffb63f,#f5a524_42%,#e4572e)]" />
+                      <span className="relative flex items-center gap-2">
+                        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : online ? null : <Store className="h-4 w-4" />}
+                        {online
+                          ? (busy ? t("cart.processing") : t("cart.checkout"))
+                          : busy ? t("cart.placing") : `${t("cart.place")} · ${money(c.total, locale)}`}
+                      </span>
+                    </motion.button>
+                  )}
 
                   <p className="mt-2.5 text-center text-[0.66rem] text-faint">
-                    {SITE.order.etaMinutes} min · Visa · Mastercard · Apple&nbsp;Pay · Google&nbsp;Pay
+                    {online
+                      ? <>{SITE.order.etaMinutes} min · Visa · Mastercard · Apple&nbsp;Pay · Google&nbsp;Pay</>
+                      : !detailsOk && c.meetsMinimum
+                        ? t(c.mode === "delivery" ? "cart.needAddress" : "cart.needDetails")
+                        : t(c.mode === "pickup" ? "cart.payPickup" : "cart.payDelivery")}
                   </p>
                 </div>
               </>

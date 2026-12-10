@@ -25,6 +25,7 @@ import type { CategoryId } from "@/data/products";
  */
 
 const LOOK: Record<CategoryId, { icon: typeof Utensils; grad: string }> = {
+  platters:          { icon: Utensils,   grad: "from-crimson-500 via-crimson-600 to-cardamom-600" },
   deals:             { icon: Utensils,   grad: "from-crimson-400 via-crimson-500 to-crimson-700" },
   "indian-mains":    { icon: Soup,       grad: "from-saffron-400 via-ember-500 to-crimson-600" },
   biryani:           { icon: Wheat,      grad: "from-gold-300 via-saffron-500 to-ember-600" },

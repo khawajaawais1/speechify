@@ -45,6 +45,23 @@ export const SITE = {
   },
   order: {
     currency: "eur",
+    /**
+     * Online card payment (Stripe). Off for now: the basket instead opens
+     * WhatsApp with the whole order written out to `whatsapp` below, and the
+     * customer pays at pickup or on delivery. Set to true once Stripe is set
+     * up to switch the "Checkout securely" button back on.
+     */
+    payOnline: false,
+    /**
+     * Home delivery. Off for now: every order is pickup, the basket's Delivery
+     * option shows "coming soon", and copy across the site switches to its
+     * pickup wording (the "…@pickup" keys in src/lib/i18n.ts). Set to true to
+     * bring delivery and all the original delivery copy straight back.
+     */
+    delivery: false,
+    /** Number that receives WhatsApp orders: country code + number, digits only. */
+    whatsapp: "358504757157",
+    /** Card-processing fee; only charged when payOnline is true. */
     serviceFee: 0.9,
     freeDeliveryOver: 50,
     minPickup: 10,
@@ -71,34 +88,43 @@ export const SITE = {
    * the order a customer wants to read them in.
    */
   buffet: {
+    // Prices from the December 2026 buffet posters. Children's prices differ
+    // per sitting (lunch 5–10 yrs is cheaper, weekends cost more for under-5s),
+    // so each tier carries its own instead of one shared children's line.
     tiers: [
       {
         id: "lunch",
+        label: { en: "Lunch buffet", fi: "Lounasbuffet" },
         days: { en: "Mon – Fri", fi: "Ma – Pe" },
         time: { en: "10:30 – 15:00", fi: "10:30 – 15:00" },
         price: 14.99,
+        kids: { under5: 5.99, age5to10: 8.99 },
         /** The headline price — the one quoted as "from" everywhere else. */
         highlight: true,
       },
       {
         id: "evening",
+        label: { en: "Evening buffet + grill", fi: "Iltabuffet + grilli" },
         days: { en: "Mon – Fri", fi: "Ma – Pe" },
         time: { en: "15:00 – 20:00", fi: "15:00 – 20:00" },
-        price: 17.99,
+        price: 18.99,
+        kids: { under5: 5.99, age5to10: 9.99 },
         highlight: false,
       },
       {
         id: "weekend",
+        label: { en: "Weekend buffet + grill", fi: "Viikonloppubuffet + grilli" },
         days: { en: "Sat & Sun", fi: "La & Su" },
         time: { en: "Sat 10:30 – 20:00 · Sun 12:00 – 20:00", fi: "La 10:30 – 20:00 · Su 12:00 – 20:00" },
-        price: 18.99,
+        price: 19.99,
+        kids: { under5: 6.99, age5to10: 9.99 },
         highlight: false,
       },
     ],
-    kids: [
-      { label: { en: "Under 5 years", fi: "Alle 5-vuotiaat" }, price: 5 },
-      { label: { en: "5 – 10 years", fi: "5 – 10-vuotiaat" }, price: 10 },
-    ],
+    kidsLabels: {
+      under5: { en: "Under 5 yrs", fi: "Alle 5 v" },
+      age5to10: { en: "5 – 10 yrs", fi: "5 – 10 v" },
+    },
   },
 } as const;
 

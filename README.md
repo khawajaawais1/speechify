@@ -16,7 +16,7 @@ site and a built-in online shop with Stripe checkout.
 
 ```bash
 npm install
-cp .env.example .env.local     # then paste your Stripe test key
+cp .env.example .env.local     # then fill in your keys (see section 2)
 npm run dev                    # http://localhost:3000
 ```
 
@@ -54,7 +54,43 @@ Grammarly, a password manager) editing the page before React hydrates — not a
 bug in the site. `<body>` carries `suppressHydrationWarning` for exactly this.
 It only silences body's own attributes, so real hydration bugs still surface.
 
-## 2. Turn on payments
+## 2. Website orders on WhatsApp (current setup)
+
+Right now the site takes **pickup orders, paid at the counter**. Two switches
+in `src/data/site.ts` control this:
+
+| Switch | Now | What it does |
+|---|---|---|
+| `order.payOnline` | `false` | `true` brings back Stripe card checkout (all code kept) |
+| `order.delivery` | `false` | `true` re-enables delivery and the original delivery copy |
+
+When a customer presses **Place order**, the server (`src/app/api/order/route.ts`)
+re-prices the basket and sends it straight to your WhatsApp. The customer only
+sees "Order placed" with an order number — they never open WhatsApp. If the
+message can't be delivered, they are asked to call instead, so no order is lost
+silently.
+
+### Set up CallMeBot (free, about 2 minutes)
+
+1. On the phone that should receive orders, open the CallMeBot WhatsApp page:
+   <https://www.callmebot.com/blog/free-api-whatsapp-messages/> and add the
+   bot number shown there to your contacts.
+2. Send it this WhatsApp message: `I allow callmebot to send me messages`
+3. It replies with your **API key**.
+4. Put it in `.env.local` (and later in Vercel's environment variables):
+   ```
+   CALLMEBOT_PHONE=358504757157
+   CALLMEBOT_APIKEY=123456
+   ```
+5. Restart `npm run dev`, place a test order, and check your WhatsApp.
+
+CallMeBot is a free third-party service for personal alerts, with no uptime
+guarantee. Two safety nets: also fill in `SMTP_*` so every order is e-mailed
+too, and `npm run preflight` fails if no channel is configured. For a more
+official setup later, use the Meta WhatsApp Cloud API keys (`WHATSAPP_*`) with
+an approved message template.
+
+## 3. Turn on card payments (later)
 
 1. Create a Stripe account → **Developers → API keys**.
 2. Put the **secret** key in `.env.local` as `STRIPE_SECRET_KEY`.

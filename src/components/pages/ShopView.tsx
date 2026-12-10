@@ -3,11 +3,11 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Flame, Leaf, Search, SlidersHorizontal, X } from "lucide-react";
+import { Flame, Leaf, Search, SlidersHorizontal, Snowflake, X } from "lucide-react";
 import { PageHero } from "../PageHero";
 import { ProductCard } from "../ProductCard";
 import { useLocale, useT } from "@/lib/useLocale";
-import { CATEGORIES, PRODUCTS, type CategoryId } from "@/data/products";
+import { CATEGORIES, CHRISTMAS, PRODUCTS, type CategoryId } from "@/data/products";
 import { HERO_ART, SITE } from "@/data/site";
 import { money } from "@/lib/i18n";
 import { EASE } from "@/lib/motion";
@@ -54,8 +54,8 @@ export function ShopView() {
       <div className="mx-auto max-w-[88rem] px-5 sm:px-8">
         <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card sm:grid-cols-3">
           {[
-            { k: t("shop.deliveryLabel"), v: `0–5 km ${t("cart.free")} · ${money(5, locale)} ${t("shop.beyond")}` },
-            { k: t("shop.minLabel"), v: `${t("cart.pickup")} ${money(SITE.order.minPickup, locale)} · ${t("cart.deliver")} ${money(SITE.order.minDelivery, locale)}` },
+            { k: t("shop.deliveryLabel"), v: SITE.order.delivery ? `0–5 km ${t("cart.free")} · ${money(5, locale)} ${t("shop.beyond")}` : t("hero.freeDelivery") },
+            { k: t("shop.minLabel"), v: SITE.order.delivery ? `${t("cart.pickup")} ${money(SITE.order.minPickup, locale)} · ${t("cart.deliver")} ${money(SITE.order.minDelivery, locale)}` : `${t("cart.pickup")} ${money(SITE.order.minPickup, locale)}` },
             { k: t("shop.etaLabel"), v: `${SITE.order.etaMinutes} min` },
           ].map((x) => (
             <div key={x.k} className="bg-card px-5 py-4">
@@ -126,7 +126,12 @@ export function ShopView() {
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}
-                <span className="relative">{c.label}</span>
+                <span className={`relative flex items-center gap-1.5 ${
+                  CHRISTMAS && c.id === "platters" && cat !== c.id ? "font-bold text-crimson-600" : ""
+                }`}>
+                  {CHRISTMAS && c.id === "platters" && <Snowflake className="h-3.5 w-3.5" />}
+                  {c.label}
+                </span>
               </button>
             ))}
           </div>

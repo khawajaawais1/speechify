@@ -9,8 +9,8 @@ import { Reveal } from "../Reveal";
 import { Jali } from "../Ambient";
 import { Btn } from "../Button";
 import { useLocale, useT } from "@/lib/useLocale";
-import { EVERY_DAY, WEEK } from "@/data/buffet";
-import { HERO_ART, SITE } from "@/data/site";
+import { INCLUDED, WEEK, type BuffetDish } from "@/data/buffet";
+import { HERO_ART, PHOTOS, SITE } from "@/data/site";
 import { money } from "@/lib/i18n";
 
 /**
@@ -115,80 +115,93 @@ function LiveBuffetReel() {
   );
 }
 
+type Sitting = "lunch" | "evening" | "weekend";
+
+/** Which sitting is on right now, so the page opens on what is actually being served. */
+function currentSitting(kind: "weekday" | "weekend"): Sitting {
+  if (kind === "weekend") return "weekend";
+  return new Date().getHours() >= 15 ? "evening" : "lunch";
+}
+
+function DishGrid({ dishes, locale }: { dishes: readonly BuffetDish[]; locale: "en" | "fi" }) {
+  return (
+    <ul className="grid gap-x-8 sm:grid-cols-2">
+      {dishes.map((d, i) => (
+        <li
+          key={d.name}
+          style={{ ["--d" as string]: `${(i * 0.04).toFixed(2)}s` }}
+          className="stagger-in flex items-center gap-2.5 border-b border-line py-3 text-[0.92rem] text-ink"
+        >
+          <span className="font-display text-[0.72rem] font-semibold tabular-nums text-crimson-400">
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <span className="font-medium">{(locale === "fi" && d.nameFi) || d.name}</span>
+          {d.veg && <Leaf className="h-3.5 w-3.5 shrink-0 text-cardamom-500" aria-label="vegetarian" />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function BuffetView() {
   const t = useT();
   const locale = useLocale();
   const today = (new Date().getDay() + 6) % 7; // Mon = 0
   const [active, setActive] = useState(today);
   const day = WEEK[active];
+  const [weekdaySitting, setWeekdaySitting] = useState<"lunch" | "evening">(() =>
+    currentSitting("weekday") === "evening" ? "evening" : "lunch",
+  );
+  const sitting: Sitting = day.kind === "weekend" ? "weekend" : weekdaySitting;
+  const tier = SITE.buffet.tiers.find((x) => x.id === sitting)!;
+  const showGrill = sitting !== "lunch";
+  const labels = SITE.buffet.kidsLabels;
 
   return (
     <>
       <PageHero eyebrow={t("sec.buffet.eyebrow")} title={t("buffet.title")} sub={t("buffet.sub")} image={HERO_ART.buffet} />
 
-      {/* Pricing */}
+      {/* Pricing: one card per sitting, each with its own children's prices,
+          since those differ between lunch, evening and the weekend. */}
       <section className="mx-auto max-w-[88rem] px-5 sm:px-8">
-        {/* Four cards now that the weekday price splits at 15:00 — two up on a
-            tablet, four across on a desktop. Three-across would leave the
-            children's card orphaned on its own row. */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            ...SITE.buffet.tiers.map((tier) => ({
-              key: tier.id,
-              title: tier.days[locale],
-              price: tier.price as number | null,
-              time: tier.time[locale],
-              hi: tier.highlight,
-            })),
-            {
-              key: "kids",
-              title: t("buffet.children"),
-              price: null,
-              time: SITE.buffet.kids.map((k) => `${k.label[locale]} ${money(k.price, locale)}`).join(" · "),
-              hi: false,
-            },
-          ].map((c, i) => (
+        <div className="grid gap-4 md:grid-cols-3">
+          {SITE.buffet.tiers.map((c, i) => (
             <Reveal
-              key={c.key}
+              key={c.id}
               delay={i * 0.09}
               className={`rounded-3xl border p-7 ${
-                c.hi ? "border-saffron-500/40 bg-saffron-100 shadow-card" : "border-line bg-card shadow-card"
+                c.highlight ? "border-saffron-500/40 bg-saffron-100 shadow-card" : "border-line bg-card shadow-card"
               }`}
             >
-              <p className="eyebrow">{c.title}</p>
-              {c.price != null && (
-                <p className="mt-3 font-display text-4xl font-semibold text-gradient-sun sm:text-5xl">
-                  {money(c.price, locale)}
-                </p>
-              )}
-              <p className={`text-[0.82rem] text-muted ${c.price != null ? "mt-2" : "mt-3"}`}>{c.time}</p>
+              <p className="eyebrow">{c.label[locale]}</p>
+              <p className="mt-1 text-[0.82rem] font-medium text-ink-soft">
+                {c.days[locale]} · {c.time[locale]}
+              </p>
+              <p className="mt-3 flex items-baseline gap-2">
+                <span className="font-display text-4xl font-semibold text-gradient-sun sm:text-5xl">{money(c.price, locale)}</span>
+                <span className="text-[0.78rem] text-muted">{t("buffet.adult")}</span>
+              </p>
+              <p className="mt-3 text-[0.8rem] text-muted">
+                {t("buffet.children")}: {labels.under5[locale]} {money(c.kids.under5, locale)} · {labels.age5to10[locale]}{" "}
+                {money(c.kids.age5to10, locale)}
+              </p>
             </Reveal>
           ))}
         </div>
 
         <Reveal delay={0.2}>
-          <p className="mt-6 rounded-2xl border border-line bg-card px-6 py-5 text-[0.88rem] leading-relaxed text-ink-soft shadow-card">
-            {t("sec.buffet.body")}
+          <p className="mt-6 flex items-start gap-3 rounded-2xl border border-cardamom-500/30 bg-card px-6 py-5 text-[0.9rem] font-medium leading-relaxed text-ink-soft shadow-card">
+            <Leaf className="mt-0.5 h-4 w-4 shrink-0 text-cardamom-500" />
+            {t("buffet.note")}
           </p>
         </Reveal>
       </section>
 
-      {/* Weekly rotation */}
+      {/* Day by day */}
       <section className="mx-auto max-w-[88rem] px-5 py-20 sm:px-8">
-        {/* The heading + tabs + dish list now share the grid row with the
-            sidebar (rather than sitting above it), so the sidebar — and the
-            video at the top of it — starts level with "This week's
-            rotation" instead of level with the dish-list card underneath
-            the day tabs. items-stretch (the grid default) plus flex-1 on the
-            dish-list card below makes that card grow to the row's full
-            height — the video's, since it's the taller of the two — so
-            their bottom edges land together instead of the card stopping
-            short. */}
         <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
           <div className="flex flex-col">
-            <h2 className="display-md text-ink">
-              {t("buffet.rotation")}
-            </h2>
+            <h2 className="display-md text-ink">{t("buffet.rotation")}</h2>
 
             <div className="mt-8 flex gap-1.5 overflow-x-auto pb-2">
               {WEEK.map((d, i) => (
@@ -214,31 +227,61 @@ export function BuffetView() {
               ))}
             </div>
 
-            <ul
-              key={active}
-              className="mt-8 flex-1 rounded-3xl border border-crimson-500/25 bg-card px-6 py-2 shadow-card sm:px-8"
-            >
-              {day.dishes.map((d, i) => (
-                <li
-                  key={d.name}
-                  style={{ ["--d" as string]: `${(i * 0.06).toFixed(2)}s` }}
-                  className="stagger-in flex items-start gap-4 border-b border-line py-5 last:border-0"
-                >
-                  <span className="mt-1 font-display text-sm font-semibold text-crimson-400 tabular-nums">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3 className="flex items-center gap-2 font-display text-[1.05rem] font-semibold text-ink">
-                      {(locale === "fi" && d.nameFi) || d.name}
-                      {d.veg && <Leaf className="h-3.5 w-3.5 text-cardamom-500" />}
-                    </h3>
-                    <p className="mt-1 text-[0.83rem] leading-relaxed text-muted">
-                      {(locale === "fi" && d.descFi) || d.desc}
-                    </p>
+            <div className="mt-6 flex-1 rounded-3xl border border-crimson-500/25 bg-card px-6 py-6 shadow-card sm:px-8">
+              {/* Sitting switch (weekdays) or the all-day label (weekends),
+                  with the price for exactly what is shown. */}
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
+                {day.kind === "weekday" ? (
+                  <div className="inline-flex rounded-full border border-line bg-sand p-1">
+                    {(["lunch", "evening"] as const).map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => setWeekdaySitting(s)}
+                        className={`rounded-full px-4 py-2 text-[0.78rem] font-semibold transition-colors ${
+                          weekdaySitting === s ? "bg-card text-crimson-600 shadow-card" : "text-muted hover:text-ink"
+                        }`}
+                      >
+                        {t(s === "lunch" ? "buffet.lunch" : "buffet.evening")}{" "}
+                        <span className="font-normal opacity-70">{SITE.buffet.tiers.find((x) => x.id === s)!.time[locale]}</span>
+                      </button>
+                    ))}
                   </div>
-                </li>
-              ))}
-            </ul>
+                ) : (
+                  <p className="font-display text-lg font-semibold text-ink">
+                    {t("buffet.allDay")} <span className="text-[0.85rem] font-normal text-muted">{day.time}</span>
+                  </p>
+                )}
+                <p className="text-right">
+                  <span className="font-display text-2xl font-semibold text-crimson-600">{money(tier.price, locale)}</span>
+                  <span className="ml-1.5 text-[0.75rem] text-muted">{t("buffet.adult")}</span>
+                  <span className="block text-[0.72rem] text-muted">
+                    {labels.under5[locale]} {money(tier.kids.under5, locale)} · {labels.age5to10[locale]} {money(tier.kids.age5to10, locale)}
+                  </span>
+                </p>
+              </div>
+
+              <div key={`${active}-${sitting}`}>
+                {showGrill && (
+                  <div className="mt-6 rounded-2xl border border-saffron-500/30 bg-saffron-100/60 p-5">
+                    <p className="flex items-center gap-2 font-display text-[1.05rem] font-semibold text-ink">
+                      <Flame className="h-4 w-4 text-ember-500" />
+                      {t("buffet.grill")}
+                      <span className="text-[0.72rem] font-normal uppercase tracking-wider text-muted">
+                        {day.kind === "weekday" ? t("buffet.eveningOnly") : t("buffet.allDayGrill")}
+                      </span>
+                    </p>
+                    <div className="mt-3">
+                      <DishGrid dishes={day.grill} locale={locale} />
+                    </div>
+                  </div>
+                )}
+
+                <p className="eyebrow mt-7">{t("buffet.table")}</p>
+                <div className="mt-2">
+                  <DishGrid dishes={day.dishes} locale={locale} />
+                </div>
+              </div>
+            </div>
           </div>
 
           <aside>
@@ -246,23 +289,32 @@ export function BuffetView() {
           </aside>
         </div>
 
-        {/* Second row, repeating the exact same column split as the one
-            above: checklist matches the dish-list's width, and the photo
-            sits directly under the video instead of beside the checklist. */}
+        {/* Included at every sitting, every day. */}
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
           <div className="rounded-3xl border border-cardamom-500/25 bg-card p-6 shadow-card">
             <p className="eyebrow">{t("buffet.everyDay")}</p>
-            <ul className="mt-4 space-y-2.5">
-              {EVERY_DAY.map((d) => (
-                <li key={d.name} className="flex items-start gap-2.5 text-[0.82rem] text-ink-soft">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cardamom-500" />
-                  {(locale === "fi" && d.nameFi) || d.name}
-                </li>
+            <div className="mt-4 grid gap-6 sm:grid-cols-3">
+              {([
+                ["buffet.dessert", INCLUDED.dessert],
+                ["buffet.drinks", INCLUDED.drinks],
+                ["buffet.kidsMenu", INCLUDED.kids],
+              ] as const).map(([k, list]) => (
+                <div key={k}>
+                  <p className="font-display text-[0.98rem] font-semibold text-ink">{t(k)}</p>
+                  <ul className="mt-2.5 space-y-2">
+                    {list.map((d) => (
+                      <li key={d.name} className="flex items-start gap-2.5 text-[0.82rem] text-ink-soft">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cardamom-500" />
+                        {(locale === "fi" && d.nameFi) || d.name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
           <Photo
-            src="/menu/salad-falafel.jpg"
+            src={PHOTOS.buffet1}
             alt=""
             className="aspect-[4/3] w-full rounded-3xl border-4 border-white shadow-lift"
             sizes="(max-width:1024px) 92vw, 352px"

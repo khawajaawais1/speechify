@@ -2,8 +2,11 @@ import { GEN, PHOTOS } from "./site";
 
 export type Tag = "veg" | "vegan" | "spicy" | "mild" | "chef" | "new" | "gf";
 export type CategoryId =
-  | "deals" | "indian-mains" | "biryani" | "indian-starters"
+  | "platters" | "deals" | "indian-mains" | "biryani" | "indian-starters"
   | "pizza" | "vegan-pizza" | "kebab" | "voner" | "falafel" | "salads" | "drinks";
+
+export type Bi = { en: string; fi: string };
+export type PlatterBox = { title: Bi; items: Bi[] };
 
 export type Product = {
   id: string;
@@ -25,8 +28,44 @@ export type Product = {
    * also skipped — a warm tint on a Pepsi can just makes the brand blue look off.
    */
   packshot?: boolean;
+  /**
+   * `img` is a campaign poster (the Christmas platter flyers), not a dish photo.
+   * The poster's own text carries the offer, so it is shown whole: contained on
+   * a dark ground in a taller frame, never cropped and never colour-graded.
+   */
+  poster?: boolean;
+  /**
+   * Take-away only: no delivery. A basket holding any of these is switched to
+   * pickup in the cart, and the checkout route refuses a delivery order for it.
+   */
+  pickupOnly?: boolean;
+  /**
+   * Show the whole photo, never cropped to fill the card's 4:3 frame. Used for
+   * the platters, where cropping cuts boxes off. The frame's spare space is
+   * filled with a blurred copy of the same photo rather than empty bars.
+   */
+  whole?: boolean;
+  /**
+   * What is in the box(es), item by item, for platters and packs. Rendered as
+   * a "What's inside" list on the card so a customer can see every item
+   * before ordering. `desc` stays as the one-line summary (search, Stripe).
+   */
+  contents?: PlatterBox[];
   hero?: boolean;         // featured on home page
 };
+
+/**
+ * Christmas season switch for the platter offers.
+ *
+ * true  → shown as "Christmas Offers / Joulutarjoukset" with a festive badge.
+ * false → the same products, prices and pickup-only rule, shown as
+ *         "Platter Offers / Platteritarjoukset" with no Christmas branding.
+ *
+ * The offers run on after Christmas, so this is the only thing to change when
+ * the season ends. (The original posters in public/christmas/ say "Jouluplatter";
+ * so do the copies in public/offers/ — swap those when new flyers are made.)
+ */
+export const CHRISTMAS = true;
 
 export const CATEGORIES: {
   id: CategoryId;
@@ -34,6 +73,11 @@ export const CATEGORIES: {
   blurb: { en: string; fi: string };
   img: string;
 }[] = [
+  {
+    id: "platters",
+    label: CHRISTMAS ? { en: "Christmas Offers", fi: "Joulutarjoukset" } : { en: "Platter Offers", fi: "Platteritarjoukset" },
+    blurb: CHRISTMAS ? { en: "Christmas platters · pickup only", fi: "Jouluplatterit · vain nouto" } : { en: "Platters · pickup only", fi: "Platterit · vain nouto" },
+    img: "/offers/p10-chicken-biryani.jpg" },
   { id: "deals", label: { en: "Deals", fi: "Tarjoukset" }, blurb: { en: "Limited campaign prices", fi: "Rajoitetut kampanjahinnat" }, img: PHOTOS.food1 },
   { id: "indian-mains", label: { en: "Indian Mains", fi: "Intialaiset pääruoat" }, blurb: { en: "Served with rice & naan", fi: "Riisin ja naanin kera" }, img: PHOTOS.food2 },
   { id: "biryani", label: { en: "Biryani", fi: "Biryani" }, blurb: { en: "Dum-cooked, saffron & raita", fi: "Dum-kypsennetty, sahrami ja raita" }, img: "/menu/murgh-biryani.jpg" },
@@ -53,7 +97,103 @@ export const CATEGORIES: {
 
 const P = (p: Product) => p;
 
+/* Platter contents: [English, Finnish] pairs, Finnish as on the posters. */
+type Pair = [string, string];
+const box = (en: string, fi: string, items: Pair[]): PlatterBox => ({
+  title: { en, fi },
+  items: items.map(([e, f]) => ({ en: e, fi: f })),
+});
+const SINGLE: Pair = ["Single serving", "Yhden hengen annos"];
+const BOX = (n: number): Pair => [`Box ${n}`, `Laatikko ${n}`];
+const EXTRA: Pair = ["Also included", "Lisäksi"];
+const BUTTER_CHICKEN: Pair = ["Butter Chicken", "Voikana"];
+const LAMB_TIKKA: Pair = ["Lamb Tikka Masala", "Lammas Tikka Masala"];
+const PALAK_PANEER: Pair = ["Palak Paneer", "Palak Paneer"];
+const DAAL_TARKA: Pair = ["Daal Tarka", "Daal Tarka"];
+const TARKA_DAAL: Pair = ["Tarka Daal", "Tarka Daal"];
+const CHICKEN_BIRYANI: Pair = ["Chicken Biryani", "Kana Biryani"];
+const LAMB_BIRYANI: Pair = ["Lamb Biryani", "Lammas Biryani"];
+const VEG_BIRYANI: Pair = ["Vegetable Biryani", "Kasvis Biryani"];
+const RICE: Pair = ["Rice", "Riisi"];
+const RAITA: Pair = ["Raita", "Raita"];
+const PAKORA: Pair = ["Pakora", "Pakora"];
+const NAAN: Pair = ["Naan", "Naan"];
+const NAANS = (n: number): Pair => [`${n} naan`, `${n} naan`];
+const SOFT_DRINK: Pair = ["1.5 L soft drink", "1,5 l virvoitusjuoma"];
+const PIZZAS_3: Pair = ["3 pizzas of your choice (write them in the note to the kitchen)", "3 pizzaa oman valinnan mukaan (kirjoita ne viestiin keittiölle)"];
+const FAMILY_4_BOXES: PlatterBox[] = [
+  box(...BOX(1), [LAMB_TIKKA, DAAL_TARKA, ["French fries", "Ranskalaiset"], NAANS(8)]),
+  box(...BOX(2), [BUTTER_CHICKEN, RICE, PALAK_PANEER]),
+  box(...BOX(3), [CHICKEN_BIRYANI, PAKORA, RAITA]),
+  box(...BOX(4), [LAMB_BIRYANI, ["4 samosas", "4 samosaa"], RAITA]),
+];
+
 export const PRODUCTS: Product[] = [
+  /* ---------------- PLATTER OFFERS ----------------
+   * From the restaurant's posters (originals in public/christmas/). The copies
+   * in public/offers/ are the same posters with the printed price and item
+   * text taken out: the site shows the price, and "What's inside" lists items.
+   * Pickup only. The poster numbering (P1, P2 …) is kept so staff and
+   * customers mean the same box. These continue after Christmas: only the
+   * festive labelling is seasonal — see CHRISTMAS above.
+   */
+  P({ id: "xmas-naan-10", cat: "platters", name: "10 Naan Pack", nameFi: "10 Naan / Leipä Paketti", desc: "Ten freshly baked naan breads.", descFi: "Kymmenen tuoretta naan-leipää.", price: 5.99, tags: ["veg"], img: "/offers/naan-10-pack.jpg", pickupOnly: true, whole: true,
+    contents: [box("Pack", "Paketti", [["10 naan breads", "10 naan-leipää"]])] }),
+  P({ id: "xmas-p1", cat: "platters", name: "P1 – Tarka Daal Platter", nameFi: "P1 – Tarka Daal -annos", desc: "Single serving: Tarka Daal, rice, raita, naan.", descFi: "Yhden hengen annos: Tarka Daal, riisi, raita, naan.", price: 6.99, tags: ["veg"], img: "/offers/p1-tarka-daal.jpg", pickupOnly: true, whole: true,
+    contents: [box(...SINGLE, [TARKA_DAAL, RICE, RAITA, NAAN])] }),
+  P({ id: "xmas-p2", cat: "platters", name: "P2 – Butter Chicken Platter", nameFi: "P2 – Voikana-annos", desc: "Single serving: Butter Chicken, rice.", descFi: "Yhden hengen annos: Voikana, riisi.", price: 8.99, img: "/offers/p2-butter-chicken.jpg", pickupOnly: true, whole: true,
+    contents: [box(...SINGLE, [BUTTER_CHICKEN, RICE])] }),
+  P({ id: "xmas-p3", cat: "platters", name: "P3 – Palak Paneer Platter", nameFi: "P3 – Palak Paneer -annos", desc: "Single serving: Palak Paneer, rice.", descFi: "Yhden hengen annos: Palak Paneer, riisi.", price: 7.99, tags: ["veg"], img: "/offers/p3-palak-paneer.jpg", pickupOnly: true, whole: true,
+    contents: [box(...SINGLE, [PALAK_PANEER, RICE])] }),
+  P({ id: "xmas-p4", cat: "platters", name: "P4 – Butter Chicken & Palak Paneer", nameFi: "P4 – Voikana & Palak Paneer", desc: "Single serving: Butter Chicken, Palak Paneer, rice.", descFi: "Yhden hengen annos: Voikana, Palak Paneer, riisi.", price: 11.99, img: "/offers/p4-butter-chicken-palak.jpg", pickupOnly: true, whole: true,
+    contents: [box(...SINGLE, [BUTTER_CHICKEN, PALAK_PANEER, RICE])] }),
+  P({ id: "xmas-p5", cat: "platters", name: "P5 – Butter Chicken & Daal Tarka", nameFi: "P5 – Voikana & Daal Tarka", desc: "Single serving: Butter Chicken, Daal Tarka, rice.", descFi: "Yhden hengen annos: Voikana, Daal Tarka, riisi.", price: 11.99, img: "/offers/p5-butter-chicken-daal.jpg", pickupOnly: true, whole: true,
+    contents: [box(...SINGLE, [BUTTER_CHICKEN, DAAL_TARKA, RICE])] }),
+  P({ id: "xmas-two-box", cat: "platters", name: "Platter – 2 Boxes", nameFi: "Platter – 2 laatikkoa", desc: "Box 1: Butter Chicken, Daal Tarka, rice, 4 naan. Box 2: Palak Paneer, pakora, raita.", descFi: "Laatikko 1: Voikana, Daal Tarka, riisi, 4 naan. Laatikko 2: Palak Paneer, pakora, raita.", price: 15.99, img: "/offers/two-box-platter.jpg", pickupOnly: true, whole: true,
+    contents: [
+      box(...BOX(1), [BUTTER_CHICKEN, DAAL_TARKA, RICE, NAANS(4)]),
+      box(...BOX(2), [PALAK_PANEER, PAKORA, RAITA]),
+    ] }),
+  P({ id: "xmas-p8", cat: "platters", name: "P8 – 2 Boxes", nameFi: "P8 – 2 laatikkoa", desc: "Box 1: Lamb Tikka Masala, Daal Tarka, rice. Box 2: Butter Chicken, Palak Paneer, pakora, raita.", descFi: "Laatikko 1: Lammas Tikka Masala, Daal Tarka, riisi. Laatikko 2: Voikana, Palak Paneer, pakora, raita.", price: 22.99, img: "/offers/p8-two-boxes.jpg", pickupOnly: true, whole: true,
+    contents: [
+      box(...BOX(1), [LAMB_TIKKA, DAAL_TARKA, RICE]),
+      box(...BOX(2), [BUTTER_CHICKEN, PALAK_PANEER, PAKORA, RAITA]),
+    ] }),
+  P({ id: "xmas-p10", cat: "platters", name: "P10 – Chicken Biryani & Raita", nameFi: "P10 – Kana Biryani & Raita", desc: "Chicken Biryani with raita.", descFi: "Kana Biryani ja raita.", price: 9.99, img: "/offers/p10-chicken-biryani.jpg", pickupOnly: true, whole: true,
+    contents: [box("Box", "Laatikko", [CHICKEN_BIRYANI, RAITA])] }),
+  P({ id: "xmas-p11", cat: "platters", name: "P11 – Lamb Biryani & Raita", nameFi: "P11 – Lammas Biryani & Raita", desc: "Lamb Biryani with raita.", descFi: "Lammas Biryani ja raita.", price: 11.99, img: "/offers/p11-lamb-biryani.jpg", pickupOnly: true, whole: true,
+    contents: [box("Box", "Laatikko", [LAMB_BIRYANI, RAITA])] }),
+  P({ id: "xmas-p12", cat: "platters", name: "P12 – Vegetable Biryani & Raita", nameFi: "P12 – Kasvis Biryani & Raita", desc: "Vegetable Biryani with raita.", descFi: "Kasvis Biryani ja raita.", price: 8.99, tags: ["veg"], img: "/offers/p12-veg-biryani.jpg", pickupOnly: true, whole: true,
+    contents: [box("Box", "Laatikko", [VEG_BIRYANI, RAITA])] }),
+  P({ id: "xmas-family-1", cat: "platters", name: "Family Pack 1", nameFi: "Perhepakkaus 1", desc: "3 boxes: Lamb Tikka Masala, Butter Chicken, Chicken Biryani and sides, 6 naan, + 1.5 L soft drink.", descFi: "3 laatikkoa: Lammas Tikka Masala, Voikana, Kana Biryani ja lisukkeet, 6 naan, + 1,5 l virvoitusjuoma.", price: 29.99, img: "/offers/family-pack-1.jpg", pickupOnly: true, whole: true,
+    contents: [
+      box(...BOX(1), [LAMB_TIKKA, DAAL_TARKA, RAITA, NAANS(6)]),
+      box(...BOX(2), [BUTTER_CHICKEN, RICE, PALAK_PANEER]),
+      box(...BOX(3), [CHICKEN_BIRYANI, PAKORA, RAITA]),
+      box(...EXTRA, [SOFT_DRINK]),
+    ] }),
+  P({ id: "xmas-family-2", cat: "platters", name: "Family Pack 2", nameFi: "Perhepakkaus 2", desc: "4 boxes: Lamb Tikka Masala, Butter Chicken, Chicken Biryani, Lamb Biryani and sides, 8 naan, + 1.5 L soft drink.", descFi: "4 laatikkoa: Lammas Tikka Masala, Voikana, Kana Biryani, Lammas Biryani ja lisukkeet, 8 naan, + 1,5 l virvoitusjuoma.", price: 39.99, img: "/offers/family-pack-2.jpg", pickupOnly: true, whole: true,
+    contents: [...FAMILY_4_BOXES, box(...EXTRA, [SOFT_DRINK])] }),
+  P({ id: "xmas-family-5", cat: "platters", name: "Family Pack 5", nameFi: "Perhepakkaus 5", desc: "4 boxes: Lamb Tikka Masala, Butter Chicken, Chicken Biryani, Lamb Biryani and sides, 8 naan, + chicken pizza + 1.5 L soft drink.", descFi: "4 laatikkoa: Lammas Tikka Masala, Voikana, Kana Biryani, Lammas Biryani ja lisukkeet, 8 naan, + kanapizza + 1,5 l virvoitusjuoma.", price: 55.99, img: "/offers/family-pack-5.jpg", pickupOnly: true, whole: true,
+    contents: [...FAMILY_4_BOXES, box(...EXTRA, [["1 chicken pizza", "1 kanapizza"], SOFT_DRINK])] }),
+  P({ id: "xmas-family-veg", cat: "platters", name: "Family Vegetable Pack", nameFi: "Perhe Kasvispakkaus", desc: "3 vegetarian boxes: Butter Paneer, Palak Paneer, Vegetable Biryani and sides, 6 naan, + 1.5 L soft drink.", descFi: "3 kasvislaatikkoa: Voi Paneer, Palak Paneer, Kasvis Biryani ja lisukkeet, 6 naan, + 1,5 l virvoitusjuoma.", price: 29.99, tags: ["veg"], img: "/offers/family-veg-pack.jpg", pickupOnly: true, whole: true,
+    contents: [
+      box(...BOX(1), [["Butter Paneer", "Voi Paneer"], DAAL_TARKA, ["Green chutney", "Vihreä chutney"], NAANS(6)]),
+      box(...BOX(2), [PALAK_PANEER, RICE, PAKORA]),
+      box(...BOX(3), [VEG_BIRYANI, ["Samosa", "Samosa"], RAITA]),
+      box(...EXTRA, [SOFT_DRINK]),
+    ] }),
+  P({ id: "xmas-pizza-1", cat: "platters", name: "Family Pizza Pack 1", nameFi: "Perhe Pizza 1 -pakkaus", desc: "3 pizzas of your choice, 1 portion of French fries, 1.5 L cola. Write your 3 pizzas in the note to the kitchen.", descFi: "3 pizzaa oman valinnan mukaan, 1 annos ranskalaisia, 1,5 l cola. Kirjoita valitsemasi 3 pizzaa viestiin keittiölle.", price: 29.99, img: "/offers/family-pizza-pack-1.jpg", pickupOnly: true, whole: true,
+    contents: [
+      box("Pizzas", "Pizzat", [PIZZAS_3]),
+      box(...EXTRA, [["1 portion of French fries", "1 annos ranskalaisia"], ["1.5 L cola", "1,5 l cola"]]),
+    ] }),
+  P({ id: "xmas-pizza-2", cat: "platters", name: "Family Pizza Pack 2", nameFi: "Perhe Pizza 2 -pakkaus", desc: "3 pizzas of your choice, 2 kebab rolls, 2 portions of French fries, 0.5 L and 1.5 L cola. Write your 3 pizzas in the note to the kitchen.", descFi: "3 pizzaa oman valinnan mukaan, 2 kebabrullaa, 2 annosta ranskalaisia, 0,5 l ja 1,5 l cola. Kirjoita valitsemasi 3 pizzaa viestiin keittiölle.", price: 59.99, img: "/offers/family-pizza-pack-2.jpg", pickupOnly: true, whole: true,
+    contents: [
+      box("Pizzas", "Pizzat", [PIZZAS_3]),
+      box(...EXTRA, [["2 kebab rolls", "2 kebabrullaa"], ["2 portions of French fries", "2 annosta ranskalaisia"], ["0.5 L cola", "0,5 l cola"], ["1.5 L cola", "1,5 l cola"]]),
+    ] }),
+
   /* ---------------- DEALS ---------------- */
   P({ id: "deal-mix-lamb", cat: "deals", name: "Lamb Tikka Masala — Mix Deal", nameFi: "Lamb Tikka Masala — Mix-tarjous", desc: "Clay-oven roasted lamb cooked with grainy onion masala.", descFi: "Saviuunissa paahdettua lammasta karkeassa sipulimasalassa.", price: 26.99, offer: 17.99, tags: ["chef"], img: GEN.lambTikkaMasala, hero: true }),
   P({ id: "deal-mix-beef", cat: "deals", name: "Beef Vindaloo — Mix Deal", nameFi: "Beef Vindaloo — Mix-tarjous", desc: "Tender beef in a spicy, tangy vindaloo sauce of mixed Indian spices.", descFi: "Mureaa naudanlihaa tulisessa ja kirpeässä vindaloo-kastikkeessa.", price: 25.99, offer: 16.99, tags: ["spicy"], img: GEN.beefVindaloo, hero: true }),

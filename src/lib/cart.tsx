@@ -62,6 +62,10 @@ export type DetailedLine = { product: Product; qty: number; unit: number; total:
 
 type Ctx = {
   state: State;
+  /** The mode that actually applies: always "pickup" when `pickupOnly`. */
+  mode: Mode;
+  /** The basket holds an item that cannot be delivered. */
+  pickupOnly: boolean;
   lines: DetailedLine[];
   count: number;
   subtotal: number;
@@ -140,15 +144,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const subtotal = useMemo(() => +lines.reduce((s, l) => s + l.total, 0).toFixed(2), [lines]);
   const count = useMemo(() => lines.reduce((s, l) => s + l.qty, 0), [lines]);
 
+  // Pickup-only items (the Christmas offers) force pickup while they are in
+  // the basket. Derived, not stored: remove them and the customer's own
+  // delivery/pickup choice comes back untouched.
+  const pickupOnly = lines.some((l) => l.product.pickupOnly);
+  const mode: Mode = pickupOnly || !SITE.order.delivery ? "pickup" : state.mode;
+
   const o = SITE.order;
   const deliveryFee =
-    state.mode === "pickup" || subtotal === 0 ? 0 : subtotal >= o.freeDeliveryOver ? 0 : o.zones[1].fee;
-  const serviceFee = subtotal > 0 ? o.serviceFee : 0;
+    mode === "pickup" || subtotal === 0 ? 0 : subtotal >= o.freeDeliveryOver ? 0 : o.zones[1].fee;
+  // The service fee covers card processing, so it only applies to online payment.
+  const serviceFee = o.payOnline && subtotal > 0 ? o.serviceFee : 0;
   const total = +(subtotal + deliveryFee + serviceFee).toFixed(2);
-  const minimum = state.mode === "pickup" ? o.minPickup : o.minDelivery;
+  const minimum = mode === "pickup" ? o.minPickup : o.minDelivery;
   const meetsMinimum = subtotal >= minimum;
   const freeDeliveryGap =
-    state.mode === "delivery" && subtotal > 0 && subtotal < o.freeDeliveryOver
+    mode === "delivery" && subtotal > 0 && subtotal < o.freeDeliveryOver
       ? +(o.freeDeliveryOver - subtotal).toFixed(2)
       : 0;
 
@@ -158,7 +169,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value: Ctx = {
-    state, lines, count, subtotal, deliveryFee, serviceFee, total,
+    state, mode, pickupOnly, lines, count, subtotal, deliveryFee, serviceFee, total,
     minimum, meetsMinimum, freeDeliveryGap, open, setOpen, pulse, add,
     dec: (id) => dispatch({ type: "dec", id }),
     setQty: (id, qty) => dispatch({ type: "qty", id, qty }),

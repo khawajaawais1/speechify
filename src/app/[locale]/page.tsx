@@ -3,6 +3,7 @@ import { Ticker } from "@/components/home/Ticker";
 import { Stats } from "@/components/home/Stats";
 import { FireStory } from "@/components/home/FireStory";
 import { Signature } from "@/components/home/Signature";
+import { PlatterOffers } from "@/components/home/PlatterOffers";
 import { Categories } from "@/components/home/Categories";
 import { Buffet } from "@/components/home/Buffet";
 import { Story } from "@/components/home/Story";
@@ -22,6 +23,7 @@ export default function HomePage() {
       <FireStory />
       {/* `defer` lets the browser skip layout + paint for these until they
           approach the viewport — the main scroll-performance win. */}
+      <div className="defer"><PlatterOffers /></div>
       <div className="defer"><Signature /></div>
       <div className="defer"><Categories /></div>
       <div className="defer"><Buffet /></div>

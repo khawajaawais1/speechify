@@ -574,3 +574,26 @@ body {
 }
 
 .lock { overflow: hidden; }
+
+/* ---- "Delivery coming soon" (basket) ---------------------------------- */
+/* Shimmering "Soon" pill on the disabled Delivery option. */
+.shimmer-soon {
+  background: linear-gradient(100deg, #c1272d 20%, #f5a524 45%, #e4572e 55%, #c1272d 80%);
+  background-size: 250% 100%;
+  animation: soon-shimmer 2.4s linear infinite;
+}
+@keyframes soon-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+/* Scooter riding along the dashed road, with a little bounce. */
+.ride-soon { animation: soon-ride 4.5s cubic-bezier(.45,.05,.55,.95) infinite; }
+@keyframes soon-ride {
+  0%   { left: -1.5rem; transform: translateY(0); }
+  10%  { transform: translateY(-2px); }
+  20%  { transform: translateY(0); }
+  30%  { transform: translateY(-2px); }
+  80%  { left: calc(100% - 1.5rem); transform: translateY(0); }
+  100% { left: calc(100% + 1.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-soon, .ride-soon { animation: none; }
+  .ride-soon { left: calc(50% - .75rem); }
+}

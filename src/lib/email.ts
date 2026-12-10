@@ -124,3 +124,26 @@ export async function sendOrderConfirmationEmail(p: SendOrderEmailParams) {
     console.error("[email] send failed:", err instanceof Error ? err.message : err);
   }
 }
+
+/**
+ * Plain-text order notice to the restaurant's own inbox (ORDER_EMAIL, or the
+ * SMTP mailbox itself). A backup channel for website orders: if WhatsApp
+ * delivery fails, the order still lands somewhere staff will see it.
+ * Returns true only when the mail server accepted it.
+ */
+export async function sendRestaurantOrderEmail(subject: string, text: string): Promise<boolean> {
+  const tx = getTransporter();
+  if (!tx) return false;
+  try {
+    await tx.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: process.env.ORDER_EMAIL || process.env.SMTP_USER,
+      subject,
+      text,
+    });
+    return true;
+  } catch (err) {
+    console.error("[email] restaurant order mail failed:", err instanceof Error ? err.message : err);
+    return false;
+  }
+}

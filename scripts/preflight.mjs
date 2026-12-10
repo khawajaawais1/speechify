@@ -98,7 +98,20 @@ console.log("\nEnvironment");
   const env = envFiles.map((f) => read(f)).join("\n");
   const has = (k) => new RegExp(`^\\s*${k}\\s*=\\s*\\S`, "m").test(env) || !!process.env[k];
 
-  if (has("STRIPE_SECRET_KEY")) {
+  // Card payment is switched by SITE.order.payOnline; read it from the source.
+  const payOnline = /payOnline:\s*true/.test(read("src/data/site.ts"));
+
+  if (!payOnline) {
+    pass("card payment is off (SITE.order.payOnline) — orders are pay-at-pickup, Stripe not needed");
+    const wa = (has("CALLMEBOT_PHONE") && has("CALLMEBOT_APIKEY")) ||
+      (has("WHATSAPP_ACCESS_TOKEN") && has("WHATSAPP_PHONE_NUMBER_ID") && has("WHATSAPP_TO_NUMBER"));
+    const mail = has("SMTP_HOST") && has("SMTP_USER") && has("SMTP_PASS");
+    if (wa) pass("WhatsApp order alerts are configured");
+    if (mail) pass("order e-mail backup is configured");
+    if (!wa && !mail)
+      fail("No way for website orders to reach you: set CALLMEBOT_PHONE + CALLMEBOT_APIKEY (or the WHATSAPP_* keys), and/or SMTP_*. Until then every order shows 'please call us'.");
+    else if (!wa) warn("Orders only arrive by e-mail — set CALLMEBOT_* to get them on WhatsApp");
+  } else if (has("STRIPE_SECRET_KEY")) {
     const live = /STRIPE_SECRET_KEY\s*=\s*sk_live/.test(env) || /^sk_live/.test(process.env.STRIPE_SECRET_KEY ?? "");
     pass(`STRIPE_SECRET_KEY is set (${live ? "live" : "test"} mode)`);
     if (!live) warn("Stripe is in TEST mode — real cards will be declined");
