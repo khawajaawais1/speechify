@@ -92,6 +92,14 @@ const en: Dict = {
 
   "sec.gallery.eyebrow": "The room",
   "sec.gallery.title": "Come sit with us",
+  "sec.reels.eyebrow": "From our kitchen",
+  "sec.reels.title": "Fire, smoke and the tandoor",
+  "sec.reels.sub": "Filmed in our own kitchen. Everything here comes off the grill on weekday evenings and all weekend, and it's included in the buffet price.",
+  "sec.reels.cta": "What's on the grill",
+  "reels.grill": "Kebabs over live charcoal",
+  "reels.tandoor": "Tandoori chicken, into the clay oven",
+  "reels.lamb": "Lamb from the grill, still sizzling",
+  "reels.tag": "Buffet grill",
 
   "sec.order.eyebrow": "Delivery & pickup",
   "sec.order.title": "Hot at your door in 30 minutes",
@@ -352,6 +360,14 @@ const fi: Dict = {
 
   "sec.gallery.eyebrow": "Sali",
   "sec.gallery.title": "Tule istumaan kanssamme",
+  "sec.reels.eyebrow": "Keittiöstämme",
+  "sec.reels.title": "Tulta, savua ja tandoori",
+  "sec.reels.sub": "Kuvattu omassa keittiössämme. Kaikki tämä tulee grilliltä arki-iltaisin ja koko viikonlopun, ja se sisältyy buffetin hintaan.",
+  "sec.reels.cta": "Katso grillin antimet",
+  "reels.grill": "Kebabit hehkuvilla hiilillä",
+  "reels.tandoor": "Tandoori-kana suoraan saviuuniin",
+  "reels.lamb": "Lammasta grillistä, vielä tirisee",
+  "reels.tag": "Buffetgrilli",
 
   "sec.order.eyebrow": "Toimitus ja nouto",
   "sec.order.title": "Kuumana ovellesi 30 minuutissa",

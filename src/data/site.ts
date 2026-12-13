@@ -153,15 +153,30 @@ export const PHOTOS = {
   food7: "https://pasargadseppala.fi/wp-content/uploads/2024/09/DSC1441-min.jpg",
   food8: "https://pasargadseppala.fi/wp-content/uploads/2024/09/DSC1464-min.jpg",
   food9: "https://pasargadseppala.fi/wp-content/uploads/2024/09/DSC1486-min.jpg",
-  buffet1: "https://pasargadseppala.fi/wp-content/uploads/2024/09/IMG-20240910-WA0032.jpg",
-  buffet2: "https://pasargadseppala.fi/wp-content/uploads/2024/09/IMG-20240910-WA0022.jpg",
+  // The restaurant's own December 2026 shots, cropped and optimised in /public/photos.
+  buffet1: "/photos/buffet-karahi.jpg",
+  buffet2: "/photos/buffet-line.jpg",
+  buffet3: "/photos/buffet-palak.jpg",
+  interior4: "/photos/interior-hall.jpg",
 } as const;
 
+/** Real plated dishes from the kitchen, for menu items and the gallery. */
+export const DISHES = {
+  palakPaneer: "/photos/dish-palak-paneer.jpg",
+  dalTadka: "/photos/dish-dal-tadka.jpg",
+  lambTikkaMasala: "/photos/dish-lamb-tikka-masala.jpg",
+  kozhiVartha: "/photos/dish-kozhi-vartha.jpg",
+  beefVindaloo: "/photos/dish-beef-vindaloo.jpg",
+  murghMakhni: "/photos/dish-murgh-makhni.jpg",
+  butterMasala: "/photos/dish-butter-masala.jpg",
+} as const;
+
+/** Two marquee rows of eight: GalleryStrip takes [0, 8) and [8, 16). */
 export const GALLERY = [
-  PHOTOS.food1, PHOTOS.interior1, PHOTOS.food3, PHOTOS.buffet1,
-  PHOTOS.food5, PHOTOS.interior2, PHOTOS.food7, PHOTOS.buffet2,
-  PHOTOS.food2, PHOTOS.interior3, PHOTOS.food4, PHOTOS.food6,
-  PHOTOS.food8, PHOTOS.food9, PHOTOS.hero,
+  DISHES.lambTikkaMasala, PHOTOS.interior4, DISHES.palakPaneer, PHOTOS.buffet2,
+  PHOTOS.food1, DISHES.butterMasala, PHOTOS.interior1, PHOTOS.buffet1,
+  DISHES.kozhiVartha, PHOTOS.interior2, DISHES.dalTadka, PHOTOS.buffet3,
+  PHOTOS.food3, DISHES.beefVindaloo, PHOTOS.interior3, DISHES.murghMakhni,
 ];
 
 /**

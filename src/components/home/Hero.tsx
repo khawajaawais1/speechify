@@ -7,7 +7,7 @@ import { Photo } from "../Photo";
 import { SplitText } from "../SplitText";
 import { Btn } from "../Button";
 import { useLocale, useT } from "@/lib/useLocale";
-import { FIRE_FRAMES, GEN, SITE } from "@/data/site";
+import { FIRE_FRAMES, SITE } from "@/data/site";
 
 export function Hero() {
   const t = useT();
@@ -124,7 +124,7 @@ export function Hero() {
           </div>
 
           <div style={{ ["--d" as string]: "1.3s" }} className="chip chip-in float-b absolute -bottom-5 right-2 w-[15rem] rounded-3xl p-2.5 sm:right-[-1.5rem]">
-            <Photo src={GEN.murghMakhni} alt="" className="aspect-[16/10] w-full rounded-2xl" sizes="240px" />
+            <Photo src="/photos/dish-murgh-makhni.jpg" alt="Murgh Makhni" className="aspect-[16/10] w-full rounded-2xl" sizes="240px" />
             <div className="px-2 pb-1 pt-3">
               <p className="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-crimson-500">
                 {t("hero.houseFavourite")}

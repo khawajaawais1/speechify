@@ -13,7 +13,7 @@ export function GalleryStrip() {
   const t = useT();
   const locale = useLocale();
   const rowA = GALLERY.slice(0, 8);
-  const rowB = GALLERY.slice(7, 15);
+  const rowB = GALLERY.slice(8, 16);
 
   const Tile = ({ src, i }: { src: string; i: number }) => (
     <motion.div

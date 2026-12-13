@@ -6,6 +6,7 @@ import { Signature } from "@/components/home/Signature";
 import { PlatterOffers } from "@/components/home/PlatterOffers";
 import { Categories } from "@/components/home/Categories";
 import { Buffet } from "@/components/home/Buffet";
+import { KitchenReels } from "@/components/home/KitchenReels";
 import { Story } from "@/components/home/Story";
 import { Reviews } from "@/components/home/Reviews";
 import { GalleryStrip } from "@/components/home/GalleryStrip";
@@ -27,6 +28,7 @@ export default function HomePage() {
       <div className="defer"><Signature /></div>
       <div className="defer"><Categories /></div>
       <div className="defer"><Buffet /></div>
+      <div className="defer"><KitchenReels /></div>
       <div className="defer"><Story /></div>
       <div className="defer"><Reviews /></div>
       <div className="defer"><GalleryStrip /></div>
