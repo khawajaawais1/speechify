@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PRODUCTS, effectivePrice } from "@/data/products";
 import { SITE } from "@/data/site";
-import { orderMessage } from "@/lib/orderMessage";
+import { orderMessage, orderTemplateParams } from "@/lib/orderMessage";
 import { sendWhatsAppText } from "@/lib/whatsapp";
 import { sendRestaurantOrderEmail } from "@/lib/email";
 
@@ -107,8 +107,10 @@ export async function POST(req: Request) {
     total: subtotal,
   });
 
+  const params = orderTemplateParams({ orderNo, lines, customer: { name, phone, address: "" }, note: (body.note ?? "").slice(0, 480), total: subtotal });
+
   const [wa, mail] = await Promise.all([
-    sendWhatsAppText(text),
+    sendWhatsAppText(text, params),
     sendRestaurantOrderEmail(`New order #${orderNo} – ${name} – ${subtotal.toFixed(2)} €`, text.replace(/\*/g, "")),
   ]);
 

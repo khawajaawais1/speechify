@@ -65,30 +65,89 @@ in `src/data/site.ts` control this:
 | `order.delivery` | `false` | `true` re-enables delivery and the original delivery copy |
 
 When a customer presses **Place order**, the server (`src/app/api/order/route.ts`)
-re-prices the basket and sends it straight to your WhatsApp. The customer only
+re-prices the basket and sends it straight to your WhatsApp and email. The customer only
 sees "Order placed" with an order number — they never open WhatsApp. If the
 message can't be delivered, they are asked to call instead, so no order is lost
 silently.
 
-### Set up CallMeBot (free, about 2 minutes)
+Every order is sent to **WhatsApp and email at the same time**. If either one
+arrives, the customer sees "Order placed"; only if both fail are they asked to call.
 
-1. On the phone that should receive orders, open the CallMeBot WhatsApp page:
-   <https://www.callmebot.com/blog/free-api-whatsapp-messages/> and add the
-   bot number shown there to your contacts.
-2. Send it this WhatsApp message: `I allow callmebot to send me messages`
-3. It replies with your **API key**.
-4. Put it in `.env.local` (and later in Vercel's environment variables):
-   ```
-   CALLMEBOT_PHONE=358504757157
-   CALLMEBOT_APIKEY=123456
-   ```
-5. Restart `npm run dev`, place a test order, and check your WhatsApp.
+### A. Email (about 5 minutes)
 
-CallMeBot is a free third-party service for personal alerts, with no uptime
-guarantee. Two safety nets: also fill in `SMTP_*` so every order is e-mailed
-too, and `npm run preflight` fails if no channel is configured. For a more
-official setup later, use the Meta WhatsApp Cloud API keys (`WHATSAPP_*`) with
-an approved message template.
+1. Use a Gmail account the restaurant checks (or create one). Turn on
+   **2-Step Verification** at <https://myaccount.google.com/security>.
+2. Create an **App Password** at <https://myaccount.google.com/apppasswords>
+   (name it "website"). Google shows 16 letters: copy them **without spaces**.
+3. In `.env.local`:
+   ```
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=465
+   SMTP_USER=yourrestaurant@gmail.com
+   SMTP_PASS=abcdefghijklmnop
+   ORDER_EMAIL=where-orders-should-go@example.com   # optional, defaults to SMTP_USER
+   ```
+4. Turn on Gmail notifications on the restaurant phone, so each order pings.
+
+### B. WhatsApp Cloud API (official, about 30 minutes)
+
+Orders are **sent from** a WhatsApp Business number you register with Meta and
+**received on** the restaurant's normal WhatsApp (`WHATSAPP_TO_NUMBER`,
+358504757157). The sending number must be one that is *not* already in use in
+the WhatsApp app, e.g. a new prepaid SIM. Meta's free **test number** works too,
+for up to 5 verified recipients — enough for the restaurant.
+
+1. Go to <https://developers.facebook.com/apps> → **Create app** → use case
+   **"Connect with customers through WhatsApp"** → pick or create a business portfolio.
+2. In the app: **WhatsApp → API Setup**.
+   - Under **To**, add **+358 50 4757157** and confirm the code it receives.
+   - Copy the **Phone number ID** → `WHATSAPP_PHONE_NUMBER_ID`.
+   - To use your own sender instead of the test number: **Add phone number** and verify the new SIM.
+3. **Permanent token** (the one on the API Setup page expires in 24 hours):
+   <https://business.facebook.com/settings> → **Users → System users** → Add
+   (role *Admin*) → **Assign assets**: your app (full control) and your
+   WhatsApp account (full control) → **Generate token** with the permissions
+   `whatsapp_business_messaging` and `whatsapp_business_management`, expiry
+   **Never** → `WHATSAPP_ACCESS_TOKEN`.
+4. **Message template**, so orders arrive at any time (WhatsApp only allows free
+   text within 24 hours of the recipient's last message). In
+   **WhatsApp Manager → Message templates → Create template**:
+   - Category **Utility**, name **`new_order`**, language **English**
+   - Body (copy exactly):
+     ```
+     New order #{{1}} from the website.
+
+     Customer: {{2}}
+     Phone: {{3}}
+     Items: {{4}}
+     Note: {{5}}
+     Total: {{6}}
+
+     Pickup at the restaurant, payment at pickup.
+     ```
+   - Sample values when asked: `131205-AB`, `Matti`, `040 123 4567`,
+     `2× Family Pack 2 (79,98 €)`, `No onions`, `79,98 €`. Submit; approval
+     usually takes minutes.
+5. In `.env.local`:
+   ```
+   WHATSAPP_ACCESS_TOKEN=EAAG...
+   WHATSAPP_PHONE_NUMBER_ID=1234567890
+   WHATSAPP_TO_NUMBER=358504757157
+   WHATSAPP_TEMPLATE=new_order
+   WHATSAPP_TEMPLATE_LANG=en
+   ```
+6. Restart `npm run dev`, place a test order, and check both WhatsApp and email.
+   Problems show in the terminal as `[whatsapp] …` or `[email] …` lines.
+
+Until the template is approved, orders still go out as plain text, which only
+arrives if the restaurant number has messaged the sending number in the last
+24 hours. Send it a "hi" while testing.
+
+**On Vercel:** add the same variables under **Settings → Environment Variables**,
+then redeploy. `npm run preflight` fails if no order channel is configured.
+
+*Alternative:* CallMeBot (`CALLMEBOT_PHONE` + `CALLMEBOT_APIKEY`) is still
+supported, if its sign-ups reopen.
 
 ## 3. Turn on card payments (later)
 

@@ -56,7 +56,8 @@ function getTransporter() {
   transporter = nodemailer.createTransport({
     host: SMTP_HOST,
     port: Number(SMTP_PORT ?? 587),
-    secure: process.env.SMTP_SECURE === "true",
+    // 465 is implicit TLS; 587 upgrades with STARTTLS. SMTP_SECURE still overrides.
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : Number(SMTP_PORT) === 465,
     auth: { user: SMTP_USER, pass: SMTP_PASS },
   });
   return transporter;
@@ -133,7 +134,10 @@ export async function sendOrderConfirmationEmail(p: SendOrderEmailParams) {
  */
 export async function sendRestaurantOrderEmail(subject: string, text: string): Promise<boolean> {
   const tx = getTransporter();
-  if (!tx) return false;
+  if (!tx) {
+    console.error("[email] SMTP_HOST/SMTP_USER/SMTP_PASS not set — order email not sent.");
+    return false;
+  }
   try {
     await tx.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,

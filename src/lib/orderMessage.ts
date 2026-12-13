@@ -44,3 +44,26 @@ export function orderMessage(p: {
   if (p.note.trim()) out.push("", `Note: ${p.note.trim()}`);
   return out.join("\n");
 }
+
+/**
+ * The same order as the six variables of the WhatsApp template `new_order`
+ * (README → "Website orders on WhatsApp"), in template order:
+ * {{1}} order no · {{2}} name · {{3}} phone · {{4}} items · {{5}} note · {{6}} total.
+ * Kept on one line each, as WhatsApp requires; long baskets are cut short
+ * and the full list is always in the email.
+ */
+export function orderTemplateParams(p: {
+  orderNo: string;
+  lines: Pick<DetailedLine, "product" | "qty" | "total">[];
+  customer: OrderCustomer;
+  note: string;
+  total: number;
+}): string[] {
+  const items = p.lines
+    .map((l) => {
+      const boxes = (l.product.contents ?? []).map((b) => `${b.title.en}: ${b.items.map((i) => i.en).join(", ")}`);
+      return `${l.qty}× ${l.product.name} (${eur(l.total)})${boxes.length ? ` [${boxes.join(" | ")}]` : ""}`;
+    })
+    .join(" ; ");
+  return [p.orderNo, p.customer.name.trim(), p.customer.phone.trim(), items, p.note.trim() || "–", eur(p.total)];
+}

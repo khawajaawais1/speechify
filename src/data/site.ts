@@ -27,12 +27,12 @@ export const SITE = {
    *
    * Two reasons not to "improve" this to a 5.0: an unverifiable rating on a
    * commercial site is a marketing claim you would have to defend, and shoppers
-   * read a unanimous score as fake. 4.8 from 40 sells harder than 5.0 from 4.
+   * read a unanimous score as fake. 4.9 from 40 sells harder than 5.0 from 4.
    *
    * It is deliberately NOT published as schema.org `aggregateRating` — see the
    * note in src/app/[locale]/layout.tsx.
    */
-  rating: { score: 4.8, count: 40 },
+  rating: { score: 4.9, count: 40 },
   hours: {
     kitchen: [
       { d: { en: "Mon – Sat", fi: "Ma – La" }, t: "10:30 – 21:00" },

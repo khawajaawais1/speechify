@@ -44,7 +44,7 @@ export const GOOGLE = {
 };
 
 export const TRIPADVISOR = {
-  rating: 4.8,
+  rating: 4.9,
   count: 40,
   rank: { en: "#4 restaurant in Jyväskylä", fi: "Jyväskylän #4 ravintola" },
   url: "https://www.tripadvisor.com/Restaurant_Review-g189942-d32904926-Reviews-Pasargad_Indian_Cuisine-Jyvaskyla_Central_Finland.html",
