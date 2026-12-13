@@ -64,7 +64,7 @@ export const SITE = {
     /** Card-processing fee; only charged when payOnline is true. */
     serviceFee: 0.9,
     freeDeliveryOver: 50,
-    minPickup: 10,
+    minPickup: 0, // no minimum for pickup (owner's request, Dec 2026)
     minDelivery: 23,
     etaMinutes: 30,
     // zones[1].fee is the flat fee for every delivery beyond the free radius —

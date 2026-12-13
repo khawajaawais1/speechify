@@ -18,7 +18,7 @@ export const SITE_URL = (
 ).replace(/\/$/, "");
 
 /** Routes that exist under both locales, in nav order. `""` is the home page. */
-export const ROUTES = ["", "/menu", "/buffet", "/shop", "/reservations", "/contact"] as const;
+export const ROUTES = ["", "/menu", "/offers", "/buffet", "/shop", "/reservations", "/contact"] as const;
 export type Route = (typeof ROUTES)[number];
 
 type Copy = { title: string; description: string };
@@ -54,6 +54,18 @@ const COPY: Record<Route, Record<Locale, Copy>> = {
       title: "Menu — à la carte, pizza and kebab",
       description:
         "The full menu: Indian mains, biryanis, starters, stone-baked pizza, kebabs, vegan vöner and falafel plates, and salads. Prices and dietary markers included.",
+    },
+  },
+  "/offers": {
+    fi: {
+      title: "Tarjoukset — joulutarjoukset ja noutoplatterit",
+      description:
+        "Joulun noutotarjoukset: yhden hengen annokset, platterit, perhepakkaukset ja pizzapaketit. Tilaa verkosta ja nouda Ahjokatu 12:sta, maksu noudettaessa.",
+    },
+    en: {
+      title: "Offers — Christmas takeaway platters",
+      description:
+        "Christmas takeaway offers: single servings, platters, family packs and pizza packs. Order online and pick up at Ahjokatu 12, pay when you collect.",
     },
   },
   "/buffet": {

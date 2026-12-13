@@ -52,10 +52,13 @@ export function ShopView() {
 
       {/* Order info strip */}
       <div className="mx-auto max-w-[88rem] px-5 sm:px-8">
-        <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card sm:grid-cols-3">
+        <div className={`grid gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card ${SITE.order.delivery || SITE.order.minPickup > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           {[
             { k: t("shop.deliveryLabel"), v: SITE.order.delivery ? `0–5 km ${t("cart.free")} · ${money(5, locale)} ${t("shop.beyond")}` : t("hero.freeDelivery") },
-            { k: t("shop.minLabel"), v: SITE.order.delivery ? `${t("cart.pickup")} ${money(SITE.order.minPickup, locale)} · ${t("cart.deliver")} ${money(SITE.order.minDelivery, locale)}` : `${t("cart.pickup")} ${money(SITE.order.minPickup, locale)}` },
+            // Minimum order is only shown when there is one (pickup has none for now).
+            ...(SITE.order.delivery || SITE.order.minPickup > 0
+              ? [{ k: t("shop.minLabel"), v: SITE.order.delivery ? `${t("cart.pickup")} ${money(SITE.order.minPickup, locale)} · ${t("cart.deliver")} ${money(SITE.order.minDelivery, locale)}` : `${t("cart.pickup")} ${money(SITE.order.minPickup, locale)}` }]
+              : []),
             { k: t("shop.etaLabel"), v: `${SITE.order.etaMinutes} min` },
           ].map((x) => (
             <div key={x.k} className="bg-card px-5 py-4">

@@ -15,6 +15,7 @@ export function Footer() {
   const nav = [
     { href: "", key: "nav.home" },
     { href: "/menu", key: "nav.menu" },
+    { href: "/offers", key: "nav.offers" },
     { href: "/buffet", key: "nav.buffet" },
     { href: "/shop", key: "nav.shop" },
       { href: "/reservations", key: "nav.reserve" },

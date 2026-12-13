@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "": 1,
     "/menu": 0.9,
     "/shop": 0.9,
+    "/offers": 0.8,
     "/buffet": 0.8,
     "/reservations": 0.7,
     "/contact": 0.6,
@@ -32,7 +33,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE_URL}/${locale}${route}`,
       lastModified: now,
       // The menu and its prices change; the contact details do not.
-      changeFrequency: (route === "/menu" || route === "/shop" || route === "/buffet"
+      changeFrequency: (route === "/menu" || route === "/shop" || route === "/buffet" || route === "/offers"
         ? "weekly"
         : "monthly") as "weekly" | "monthly",
       priority: priority[route] ?? 0.5,

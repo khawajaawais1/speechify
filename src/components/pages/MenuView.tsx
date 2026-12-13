@@ -1,7 +1,7 @@
 "use client";
 
 import { PageHero } from "../PageHero";
-import { MenuRow, ProductCard } from "../ProductCard";
+import { MenuRow } from "../ProductCard";
 import { Photo } from "../Photo";
 import { Reveal } from "../Reveal";
 import { Btn } from "../Button";
@@ -10,8 +10,9 @@ import { CATEGORIES, byCat, type CategoryId } from "@/data/products";
 import { GEN, HERO_ART, PHOTOS } from "@/data/site";
 import { ArrowRight } from "lucide-react";
 
+// Platters (the Christmas / takeaway offers) have their own page, /offers.
 const ORDER: CategoryId[] = [
-  "platters", "indian-starters", "indian-mains", "biryani", "pizza",
+  "indian-starters", "indian-mains", "biryani", "pizza",
   "vegan-pizza", "kebab", "voner", "falafel", "salads", "drinks",
 ];
 
@@ -19,7 +20,7 @@ const SECTION_IMG: Partial<Record<CategoryId, string>> = {
   "indian-starters": "/menu/onion-pakoda.jpg",
   "indian-mains": PHOTOS.food2,
   biryani: "/menu/murgh-biryani.jpg",
-  pizza: "/menu/pizza_1.jpg",
+  pizza: "/menu/pizza-pepperoni.jpg",
   "vegan-pizza": GEN.pizzaVegan,
   kebab: "/menu/kebab.jpg",
   voner: "/menu/voner-plate.jpg",
@@ -68,22 +69,6 @@ export function MenuView() {
           const c = CATEGORIES.find((x) => x.id === id)!;
           const items = byCat(id);
           if (!items.length) return null;
-          // The platters are sold by their posters, so they get picture cards
-          // (full width) instead of the text rows the à la carte sections use.
-          if (id === "platters") {
-            return (
-              <section key={id} id={id} className="scroll-mt-[calc(var(--nav-h)+5rem)] pt-20">
-                <Reveal>
-                  <p className="eyebrow">{String(si + 1).padStart(2, "0")}</p>
-                  <h2 className="display-md mt-2">{c.label[locale]}</h2>
-                  <p className="mt-2 text-[0.84rem] text-muted">{c.blurb[locale]}</p>
-                </Reveal>
-                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {items.map((p, i) => <ProductCard key={p.id} p={p} index={i} />)}
-                </div>
-              </section>
-            );
-          }
           return (
             <section key={id} id={id} className="scroll-mt-[calc(var(--nav-h)+5rem)] pt-20">
               <div className="grid gap-8 lg:grid-cols-[18rem_1fr] lg:gap-14">

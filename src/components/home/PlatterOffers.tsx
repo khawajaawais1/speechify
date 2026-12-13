@@ -35,7 +35,7 @@ export function PlatterOffers() {
             sub={`${t("sec.xmas.sub")} ${t("buffet.from")} ${money(from, locale)}.`}
           />
           <Reveal delay={0.1}>
-            <Btn href={`/${locale}/shop?c=platters`}>{t(CHRISTMAS ? "sec.xmas.cta" : "sec.platters.cta")}</Btn>
+            <Btn href={`/${locale}/offers`}>{t(CHRISTMAS ? "sec.xmas.cta" : "sec.platters.cta")}</Btn>
           </Reveal>
         </div>
 
@@ -43,7 +43,7 @@ export function PlatterOffers() {
           {featured.map((p, i) => (
             <Reveal key={p.id} delay={i * 0.07}>
               <Link
-                href={`/${locale}/shop?c=platters`}
+                href={`/${locale}/offers`}
                 className="group relative block overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-line transition-all duration-500 hover:-translate-y-1.5 hover:shadow-lift"
               >
                 <span className="relative block aspect-[3/4] w-full overflow-hidden">
